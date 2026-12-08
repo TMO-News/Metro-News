@@ -10,22 +10,43 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'fix-gh-pages-assets-and-html',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+          if (error) return;
           const distDir = path.resolve(__dirname, 'dist');
+          
+          // 1. Copy src/assets into dist/src/assets
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+
+          // 2. Copy all standalone .html/.htm files from root into dist/
+          for (const file of fs.readdirSync(__dirname)) {
+            if ((file.endsWith('.html') || file.endsWith('.htm')) && file !== 'index.html') {
+              fs.copyFileSync(path.resolve(__dirname, file), path.resolve(distDir, file));
+            }
+          }
+
+          // 3. Rewrite hardcoded root-relative asset paths in built JS/CSS/HTML files
+          const fixPaths = (dir: string) => {
+            for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                fixPaths(fullPath);
+              } else if (/\.(js|css|html|htm)$/.test(entry.name)) {
+                let content = fs.readFileSync(fullPath, 'utf8');
+                content = content
+                  .replace(/(["'`(])\/src\/assets\//g, '$1/Metro-News/src/assets/')
+                  .replace(/(["'`(])\/assets\//g, '$1/Metro-News/assets/');
+                fs.writeFileSync(fullPath, content);
+              }
+            }
+          };
+          fixPaths(distDir);
         },
       },
     ],
@@ -35,10 +56,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };
