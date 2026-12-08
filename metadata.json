@@ -1,0 +1,6 @@
+{
+  "name": "The Daily Fabrication",
+  "description": "An earnest satirical broadsheet newspaper featuring fabricated journalism and a hidden press-room arcade.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
