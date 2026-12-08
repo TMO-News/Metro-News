@@ -31,7 +31,7 @@ export default defineConfig(() => {
             }
           }
 
-          // 3. Rewrite hardcoded root-relative asset paths in built JS/CSS/HTML files
+          // 3. Rewrite hardcoded root-relative asset and game .html paths
           const fixPaths = (dir: string) => {
             for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
               const fullPath = path.join(dir, entry.name);
@@ -41,7 +41,8 @@ export default defineConfig(() => {
                 let content = fs.readFileSync(fullPath, 'utf8');
                 content = content
                   .replace(/(["'`(])\/src\/assets\//g, '$1/Metro-News/src/assets/')
-                  .replace(/(["'`(])\/assets\//g, '$1/Metro-News/assets/');
+                  .replace(/(["'`(])\/assets\//g, '$1/Metro-News/assets/')
+                  .replace(/(["'`])\/([a-zA-Z0-9_-]+\.html?)(["'`])/g, '$1/Metro-News/$2$3');
                 fs.writeFileSync(fullPath, content);
               }
             }
